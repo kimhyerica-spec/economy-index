@@ -23,7 +23,28 @@
 4. **Source**를 `Deploy from a branch`로 두고, Branch는 `main` / 폴더는 `/ (root)`로 선택 후 저장합니다.
 5. 몇 분 뒤 `https://<your-id>.github.io/market-tracker/` 주소로 접속하면 대시보드가 보입니다. 이 링크를 회사 사람들과 공유하면 됩니다.
 
+## 자동 업데이트 켜기 (GitHub Actions)
+
+이 레포에는 매달 자동으로 데이터를 다시 받아와 `index.html`을 갱신하는 워크플로가 이미 들어있습니다.
+
+- `.github/workflows/update.yml`: 매달 20일(UTC 0시 = 한국시간 오전 9시)에 자동 실행. `Actions` 탭에서 수동으로도 실행 가능(`Run workflow` 버튼).
+- `scripts/update_data.py`: FRED/CNN/AAII/Cboe/FINRA에서 최신 값을 받아와 `index.html` 안의 데이터만 바꿔치기합니다.
+- `data/manual_history.json`: AAII Bull/Bear·Cboe Put/Call은 무료 소스에 과거 데이터가 없어서, 스크린샷으로 받은 과거 기록과 매달 새로 수집되는 값을 여기에 계속 누적합니다. **이 파일은 지우지 마세요.**
+
+아래 4가지 파일/폴더를 전부 저장소에 올려야 자동화가 동작합니다. (업로드 화면에 폴더째로 끌어다 놓으면 폴더 구조가 그대로 유지됩니다.)
+
+```
+index.html
+README.md
+.github/workflows/update.yml
+scripts/update_data.py
+data/manual_history.json
+```
+
+올린 뒤, 저장소의 **Actions** 탭에 들어가서 "경제 지표 트래커 데이터 자동 갱신" 워크플로가 보이는지, 처음 한 번은 **Run workflow** 버튼으로 수동 실행해서 에러 없이 도는지 확인해보세요. 에러가 나면 **Actions** 탭 → 실패한 실행 클릭 → 로그를 캡처해서 보여주시면 같이 고쳐드릴게요.
+
 ## 참고
 
-- 이 파일은 "지금 시점" 데이터 스냅샷입니다. 자동으로 매달 갱신되지는 않습니다 — 최신 데이터로 다시 받고 싶으면 저(Claude)에게 다시 요청해서 새 `index.html`을 받아 같은 방법으로 덮어써서 올리면 됩니다.
-- 누군가 직접 수정(판단기준/설명)한 내용은 그 사람의 브라우저에만 저장되고, 깃허브 페이지의 원본 파일에는 반영되지 않습니다.
+- GitHub Actions가 자동으로 `index.html`을 갱신 + 커밋 + 푸시까지 해주기 때문에, 비밀번호나 토큰을 따로 저장할 필요가 없습니다 (같은 레포 안에서 일어나는 작업이라 GitHub가 기본으로 주는 권한만 써요).
+- 소스 하나(예: AAII 페이지 구조 변경)가 실패해도 나머지는 정상적으로 갱신되고, 실패한 항목만 이전 값을 그대로 유지합니다.
+- 누군가 지표 설명/판단기준을 사이트에서 직접 수정한 내용은 그 사람의 브라우저에만 저장되고, 자동 갱신되는 원본 `index.html`에는 반영되지 않습니다.
