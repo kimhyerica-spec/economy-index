@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제 지표 공포/탐욕 트래커</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: #f7f7f8; color: #1f2329;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    font-size: 14px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color:#6b7280; font-size:12px; margin-bottom: 16px;}
+  .notes { background:#fff1f0; border:1px solid #ffccc7; border-radius:8px; padding:12px 16px; margin-bottom:20px; color:#cf1322; font-size:13px; line-height:1.6;}
+  .cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:24px; }
+  .card {
+    background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:12px 14px;
+    cursor:pointer; transition: box-shadow .15s, border-color .15s; position:relative;
+    display:flex; flex-direction:column; min-height:112px;
+  }
+  .card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-color:#cbd5e1; }
+  .card:hover .label { color:#1d4ed8; }
+  .card::after {
+    content:'i'; position:absolute; top:10px; right:10px;
+    width:16px; height:16px; border-radius:50%;
+    background:#eef1f5; color:#8a93a3;
+    font-size:10px; font-weight:700; font-style:italic; font-family: Georgia, "Times New Roman", serif;
+    display:flex; align-items:center; justify-content:center;
+    transition: background .15s, color .15s;
+  }
+  .card:hover::after { background:#dbe4ff; color:#2563eb; }
+  .card .label { font-size:13.5px; font-weight:800; color:#111827; margin:0 26px 6px 0; letter-spacing:-0.1px; }
+  .card .value { font-size:20px; font-weight:700; }
+  .card .card-bottom { margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+  .card .asof { font-size:9.5px; color:#b0b7c3; white-space:normal; text-align:right; margin-left:auto; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.45); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background:#fff; border-radius:12px; max-width:420px; width:100%; padding:20px 22px; box-shadow:0 10px 40px rgba(0,0,0,0.25); }
+  .modal-box h2 { margin:0 0 10px; font-size:16px; color:#111827; }
+  .modal-box p { margin:0 0 10px; font-size:13px; line-height:1.7; color:#374151; }
+  .modal-box p[contenteditable="true"] { cursor:text; border-radius:6px; padding:4px 6px; margin:0 -6px 10px; transition: background .15s; }
+  .modal-box p[contenteditable="true"]:hover { background:#f3f5fb; }
+  .modal-box p[contenteditable="true"]:focus { background:#fff; outline:2px dashed #94a9e0; }
+  .modal-edit-hint { font-size:10.5px; color:#9ca3af; margin: -4px 0 10px; }
+  .modal-box .modal-meta { font-size:11px; color:#9ca3af; margin-top:12px; border-top:1px solid #f0f0f0; padding-top:10px; }
+  .modal-close { margin-top:14px; display:inline-block; background:#111827; color:#fff; border:none; border-radius:6px; padding:7px 14px; font-size:12.5px; cursor:pointer; }
+  .modal-close:hover { background:#374151; }
+  .modal-reset { margin-top:14px; margin-left:8px; display:inline-block; background:#fff; color:#6b7280; border:1px solid #d1d5db; border-radius:6px; padding:7px 14px; font-size:12.5px; cursor:pointer; }
+  .modal-reset:hover { background:#f3f4f6; color:#374151; }
+  .flag { display:inline-block; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; white-space:nowrap; flex-shrink:0; }
+  .flag-buy { background:#fde3e3; color:#c0392b; }
+  .flag-warn { background:#fff3cd; color:#8a6d3b; }
+  .flag-neutral { background:#e3f7e9; color:#15803d; }
+  .flag-sell { background:#e3ecff; color:#1d4ed8; }
+  .charts { display:grid; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-bottom:24px; }
+  .chart-box { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:12px; height: 260px; }
+  .chart-box h3 { margin:0 0 8px; font-size:13px; color:#374151; }
+  .chart-canvas-wrap { position:relative; height: 205px; }
+  table { border-collapse: collapse; width: 100%; min-width: 1100px; background:#fff; border-radius:8px; overflow:hidden; font-size:12.5px;}
+  th, td { border: 1px solid #e5e7eb; padding: 7px 8px; text-align:center; white-space:nowrap; }
+  th { background:#fafafa; font-weight:600; position: sticky; top:0; border-bottom:1px solid #e5e7eb; }
+  tr:hover td { background:#fbfbfd; }
+  .hl { background:#fadada !important; font-weight:700; color:#b02a2a;}
+  .criteria-row td {
+    background:#eef2fb; color:#45506b; font-size:11px; font-weight:500; font-style:normal;
+    white-space:normal; word-break:keep-all; line-height:1.45; vertical-align:top;
+    padding:8px 9px; border-bottom:2px solid #dbe3f3;
+  }
+  .criteria-row td:first-child { background:#eef2fb; color:#8a93a3; font-weight:600; }
+  .editable-cell { cursor: text; outline-offset: -2px; }
+  .editable-cell:hover { background:#e4ebfb !important; box-shadow: inset 0 0 0 1px #c7d3ef; }
+  .editable-cell:focus { background:#fff !important; outline: 2px dashed #94a9e0; box-shadow:none; }
+  .section-title { font-size:15px; font-weight:700; margin: 28px 0 10px; }
+  .table-wrap { overflow-x:auto; border:1px solid #e5e7eb; border-radius:8px; }
+  footer { margin-top:28px; font-size:11px; color:#9ca3af; line-height:1.7; }
+  a { color:#2563eb; }
+  .legend { font-size:11px; color:#6b7280; margin: 6px 0 2px; }
+  .legend span { display:inline-block; width:10px; height:10px; background:#fadada; border-radius:2px; margin-right:4px; vertical-align:middle;}
+</style>
+</head>
+<body>
+
+<h1>경제 지표 공포/탐욕 트래커</h1>
+<div class="sub">마지막 자동 수집: <span id="fetchedAt"></span> · 매월 자동 갱신</div>
+
+<div class="notes">
+  공포에 사기: Put/Call 1 이상 1차 매수, 1.5 이상 2차 매수, 2 이상 3차 매수<br>
+  공포에 사기: 빚투(마진부채 YoY) -20%에서 바닥을 찍고 올라올 때가 절호의 매수 찬스
+</div>
+
+<div class="cards" id="cards"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <h2 id="modalTitle"></h2>
+    <div class="modal-edit-hint">✏️ 아래 설명을 클릭해서 직접 수정하세요. Enter로 줄바꿈, Ctrl(⌘)+B로 굵게 — 자동 저장됩니다.</div>
+    <p id="modalBody"></p>
+    <div class="modal-meta" id="modalMeta"></div>
+    <button class="modal-close" id="modalClose">닫기</button>
+    <button class="modal-reset" id="modalReset" title="직접 수정한 내용을 지우고 기본 설명으로 되돌립니다">기본값으로 되돌리기</button>
+  </div>
+</div>
+
+<div class="section-title">추세 (월말 기준, 최근 24개월)</div>
+<div class="charts">
+  <div class="chart-box"><h3>10년 금리 / 하이일드 스프레드 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart1"></canvas></div></div>
+  <div class="chart-box"><h3>VIX / 공포탐욕지수</h3><div class="chart-canvas-wrap"><canvas id="chart2"></canvas></div></div>
+  <div class="chart-box"><h3>NFCI (낮을수록 완화적)</h3><div class="chart-canvas-wrap"><canvas id="chart3"></canvas></div></div>
+  <div class="chart-box"><h3>빚투 (마진부채 YoY %)</h3><div class="chart-canvas-wrap"><canvas id="chart4"></canvas></div></div>
+</div>
+
+<div class="section-title">월별 상세 기록</div>
+<div class="legend"><span></span> 역발상 매수/경계 시그널 구간 · 열 제목 클릭 시 정렬 기준/방향 변경 (기본: 최신 월 → 과거 순) · 판단기준 행은 클릭해서 직접 수정 가능(Enter 줄바꿈, Ctrl/⌘+B 굵게, 자동 저장, 더블클릭하면 기본값으로 복원)</div>
+<div class="table-wrap">
+<table id="mainTable"></table>
+</div>
+
+<footer id="footer"></footer>
+
+<script>
+const DATA = {"rows": [{"ym": "2025-01", "DGS10": 4.58, "NFCI": -0.509, "VIXCLS": 16.43, "HY_OAS": 2.68, "FearGreed": null, "MarginYoY": 33.52, "AAII_spread": 6.93, "PutCall": 0.52, "AAII_asof": "2025-01-31(스크린샷)", "PutCall_asof": "2025-01-31(스크린샷)"}, {"ym": "2025-02", "DGS10": 4.24, "NFCI": -0.481, "VIXCLS": 19.63, "HY_OAS": 2.87, "FearGreed": null, "MarginYoY": 23.58, "AAII_spread": -11.27, "PutCall": 0.64, "AAII_asof": "2025-02-27(스크린샷)", "PutCall_asof": "2025-02-27(스크린샷)"}, {"ym": "2025-03", "DGS10": 4.23, "NFCI": -0.41, "VIXCLS": 22.28, "HY_OAS": 3.55, "FearGreed": null, "MarginYoY": 12.27, "AAII_spread": -36.54, "PutCall": 0.55, "AAII_asof": "2025-03-24(스크린샷)", "PutCall_asof": "2025-03-24(스크린샷)"}, {"ym": "2025-04", "DGS10": 4.17, "NFCI": -0.391, "VIXCLS": 24.7, "HY_OAS": 3.94, "FearGreed": null, "MarginYoY": 9.68, "AAII_spread": -40.16, "PutCall": 0.64, "AAII_asof": "2025-04-07(스크린샷)", "PutCall_asof": "2025-04-07(스크린샷)"}, {"ym": "2025-05", "DGS10": 4.41, "NFCI": -0.466, "VIXCLS": 18.57, "HY_OAS": 3.32, "FearGreed": null, "MarginYoY": 13.78, "AAII_spread": -9, "PutCall": 0.57, "AAII_asof": "2025-05-31(스크린샷)", "PutCall_asof": "2025-05-31(스크린샷)"}, {"ym": "2025-06", "DGS10": 4.24, "NFCI": -0.496, "VIXCLS": 16.73, "HY_OAS": 2.96, "FearGreed": null, "MarginYoY": 24.54, "AAII_spread": 3.1, "PutCall": 0.51, "AAII_asof": "2025-06-16(스크린샷)", "PutCall_asof": "2025-06-16(스크린샷)"}, {"ym": "2025-07", "DGS10": 4.37, "NFCI": -0.518, "VIXCLS": 16.72, "HY_OAS": 2.86, "FearGreed": null, "MarginYoY": 26.11, "AAII_spread": 2.7, "PutCall": 0.84, "AAII_asof": "2025-07-31(스크린샷)", "PutCall_asof": "2025-07-31(스크린샷)"}, {"ym": "2025-08", "DGS10": 4.23, "NFCI": -0.526, "VIXCLS": 15.36, "HY_OAS": 2.84, "FearGreed": null, "MarginYoY": 32.94, "AAII_spread": -13.96, "PutCall": 0.5, "AAII_asof": "2025-08-25(스크린샷)", "PutCall_asof": "2025-08-25(스크린샷)"}, {"ym": "2025-09", "DGS10": 4.16, "NFCI": -0.525, "VIXCLS": 16.28, "HY_OAS": 2.8, "FearGreed": null, "MarginYoY": 38.52, "AAII_spread": -0.69, "PutCall": 0.45, "AAII_asof": "2025-09-22(스크린샷)", "PutCall_asof": "2025-09-22(스크린샷)"}, {"ym": "2025-10", "DGS10": 4.11, "NFCI": -0.513, "VIXCLS": 17.44, "HY_OAS": 2.94, "FearGreed": null, "MarginYoY": 45.17, "AAII_spread": 10.23, "PutCall": 0.55, "AAII_asof": "2025-10-15(스크린샷)", "PutCall_asof": "2025-10-15(스크린샷)"}, {"ym": "2025-11", "DGS10": 4.02, "NFCI": -0.509, "VIXCLS": 16.35, "HY_OAS": 2.92, "FearGreed": null, "MarginYoY": 36.31, "AAII_spread": -17.53, "PutCall": 0.63, "AAII_asof": "2025-11-18(스크린샷)", "PutCall_asof": "2025-11-18(스크린샷)"}, {"ym": "2025-12", "DGS10": 4.18, "NFCI": -0.537, "VIXCLS": 14.95, "HY_OAS": 2.81, "FearGreed": 43.26, "MarginYoY": 36.3, "AAII_spread": 10.94, "PutCall": 0.59, "AAII_asof": "2025-12-22(스크린샷)", "PutCall_asof": "2025-12-22(스크린샷)"}, {"ym": "2026-01", "DGS10": 4.26, "NFCI": -0.564, "VIXCLS": 17.44, "HY_OAS": 2.88, "FearGreed": 58.6, "MarginYoY": 36.47, "AAII_spread": 21.26, "PutCall": 0.46, "AAII_asof": "2026-01-21(스크린샷)", "PutCall_asof": "2026-01-21(스크린샷)"}, {"ym": "2026-02", "DGS10": 3.97, "NFCI": -0.508, "VIXCLS": 19.86, "HY_OAS": 3.12, "FearGreed": 41.17, "MarginYoY": 36.49, "AAII_spread": -2.41, "PutCall": 0.63, "AAII_asof": "2026-02-25(스크린샷)", "PutCall_asof": "2026-02-25(스크린샷)"}, {"ym": "2026-03", "DGS10": 4.3, "NFCI": -0.46, "VIXCLS": 25.25, "HY_OAS": 3.28, "FearGreed": 14.89, "MarginYoY": 38.69, "AAII_spread": -21.6, "PutCall": 0.81, "AAII_asof": "2026-03-23(스크린샷)", "PutCall_asof": "2026-03-23(스크린샷)"}, {"ym": "2026-04", "DGS10": 4.4, "NFCI": -0.495, "VIXCLS": 16.89, "HY_OAS": 2.83, "FearGreed": 69.51, "MarginYoY": 53.34, "AAII_spread": 11.63, "PutCall": 0.53, "AAII_asof": "2026-04-28(스크린샷)", "PutCall_asof": "2026-04-28(스크린샷)"}, {"ym": "2026-05", "DGS10": 4.45, "NFCI": -0.506, "VIXCLS": 15.32, "HY_OAS": 2.74, "FearGreed": 60.46, "MarginYoY": 53.7, "AAII_spread": 5.36, "PutCall": 0.49, "AAII_asof": "2026-05-13(스크린샷)", "PutCall_asof": "2026-05-13(스크린샷)"}, {"ym": "2026-06", "DGS10": 4.44, "NFCI": -0.509, "VIXCLS": 16.45, "HY_OAS": 2.75, "FearGreed": 29.97, "MarginYoY": 49.02, "AAII_spread": -2.78, "PutCall": 0.58, "AAII_asof": "2026-06-23(스크린샷)", "PutCall_asof": "2026-06-23(스크린샷)"}, {"ym": "2026-07", "DGS10": 4.75, "NFCI": -0.537, "VIXCLS": 15.99, "HY_OAS": 2.85, "FearGreed": 39.57, "MarginYoY": 38.6, "AAII_spread": null, "PutCall": null}, {"ym": "2026-08", "DGS10": 4.75, "NFCI": -0.543, "VIXCLS": 14.92, "HY_OAS": 2.63, "FearGreed": 49.2, "MarginYoY": 37.19, "AAII_spread": null, "PutCall": null}, {"ym": "2026-09", "DGS10": 5.29, "NFCI": -0.508, "VIXCLS": 16.34, "HY_OAS": 3.12, "FearGreed": 30.31, "MarginYoY": 31.39, "AAII_spread": null, "PutCall": null}, {"ym": "2026-10", "DGS10": 4.94, "NFCI": -0.449, "VIXCLS": 19.42, "HY_OAS": 3.44, "FearGreed": 26.32, "MarginYoY": 22.36, "AAII_spread": -2.89, "PutCall": 0.55, "AAII_asof": "2026-10-21(스크린샷)", "PutCall_asof": "2026-10-21(스크린샷)"}, {"ym": "2026-11", "DGS10": 4.93, "NFCI": -0.426, "VIXCLS": 21.85, "HY_OAS": 3.6, "FearGreed": 30.03, "MarginYoY": 12.06, "AAII_spread": null, "PutCall": null}, {"ym": "2026-12", "DGS10": 5.02, "NFCI": -0.433, "VIXCLS": 17.0, "HY_OAS": 3.57, "FearGreed": 44.03, "MarginYoY": 12.06, "MarginYoY_note": "11월(최신 발표) 값 사용", "AAII_spread": -1.0, "AAII_asof": "2026-12-16(주간)", "PutCall": 0.89, "PutCall_asof": "2026-12-22(최근 거래일)"}], "latest": {"date_fetched": "2026-12-23", "DGS10": ["2026-12-21", 5.02], "NFCI": ["2026-12-11", -0.433], "VIXCLS": ["2026-12-21", 17.0], "HY_OAS": ["2026-12-21", 3.57], "FearGreed_current": 44.0285714285714, "FearGreed_rating": "fear", "AAII_week_ending": "2026-12-16", "AAII_bullish": 39.2, "AAII_neutral": 20.6, "AAII_bearish": 40.2, "AAII_spread": -1.0, "PutCall_total": 0.89, "PutCall_asof": "2026-12-22(최근 거래일)", "Margin_yoy_latest": ["2026-11", 12.06]}, "fetched_at": "2026-12-23"};
+
+document.getElementById('fetchedAt').textContent = DATA.fetched_at;
+
+// ---- 사용자 직접 수정(코멘트) 저장: 브라우저 localStorage에 영구 저장 ----
+const LS_PREFIX = 'mtracker_v1_';
+function loadOverride(key, fallback) {
+  try {
+    const v = localStorage.getItem(LS_PREFIX + key);
+    return (v !== null && v !== undefined && v !== '') ? v : fallback;
+  } catch (e) { return fallback; }
+}
+function saveOverride(key, value) {
+  try { localStorage.setItem(LS_PREFIX + key, value); } catch (e) {}
+}
+function resetOverride(key) {
+  try { localStorage.removeItem(LS_PREFIX + key); } catch (e) {}
+}
+
+// 사용자가 직접 입력한 굵게/줄바꿈만 허용하고 나머지 태그·속성은 모두 제거하는 간단한 sanitizer
+function sanitizeEditedHtml(html) {
+  const allowedTags = ['B', 'STRONG', 'I', 'EM', 'BR', 'DIV'];
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  (function clean(node) {
+    Array.from(node.childNodes).forEach(child => {
+      if (child.nodeType === 1) { // element
+        if (!allowedTags.includes(child.tagName)) {
+          while (child.firstChild) node.insertBefore(child.firstChild, child);
+          node.removeChild(child);
+        } else {
+          Array.from(child.attributes).forEach(attr => child.removeAttribute(attr.name));
+          clean(child);
+        }
+      } else if (child.nodeType !== 3) { // 텍스트가 아니면(주석 등) 제거
+        node.removeChild(child);
+      }
+    });
+  })(container);
+  return container.innerHTML;
+}
+
+// contenteditable 요소에서 Ctrl/Cmd+B로 굵게, Enter로 줄바꿈을 쓸 수 있게 공통 처리
+function enableRichEditing(el) {
+  el.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'b' || e.key === 'B')) {
+      e.preventDefault();
+      document.execCommand('bold');
+    }
+    // Enter는 기본 동작(줄바꿈)을 그대로 두고, Shift+Enter도 동일하게 허용
+  });
+}
+
+function fmt(v, suf) {
+  if (v === null || v === undefined) return '-';
+  return v + (suf || '');
+}
+
+// ---- Cards ----
+const L = DATA.latest;
+function flag(label, cls){ return `<span class="flag ${cls}">${label}</span>`; }
+
+const EXPLAIN = {
+  'DGS10': {
+    desc: '미국 정부가 10년 동안 돈을 빌릴 때 내는 이자율이에요. 전 세계 돈의 \'기준 금리\'라고 보면 돼요. 이 금리가 오르면 주식 같은 위험한 투자보다 안전한 예금·채권이 더 매력적으로 보여서 주식값이 떨어지기 쉽고, 금리가 내려가면 반대로 주식에 돈이 몰리기 쉬워요.',
+    meta: '출처: FRED(세인트루이스 연은) · DGS10 · 매일 발표',
+    url: 'https://fred.stlouisfed.org/series/DGS10'
+  },
+  'NFCI': {
+    desc: '미국 중앙은행 쪽에서 \'지금 세상에 돈이 얼마나 잘 도는지(빌리기 쉬운지)\'를 숫자로 나타낸 거예요. 숫자가 0보다 작으면 돈이 잘 도는 상태라 주식 같은 투자에 좋은 분위기이고, 0보다 커지면 돈이 잘 안 도는(긴축) 상태라 조심해야 할 분위기예요.',
+    meta: '출처: FRED(세인트루이스 연은) · NFCI · 매주(수) 업데이트',
+    url: 'https://fred.stlouisfed.org/series/NFCI'
+  },
+  'AAII_spread': {
+    desc: '일반 투자자들한테 "앞으로 주식시장이 오를 것 같아요, 내릴 것 같아요?"라고 물어본 설문 결과예요. \'오를 것 같다\'는 사람 비율에서 \'내릴 것 같다\'는 사람 비율을 뺀 숫자고요. 사람들이 너무 많이 비관적일 때(마이너스가 아주 클 때)는, 오히려 다들 겁먹은 바닥 근처라서 곧 반등할 수 있다고 보는 투자자들이 많아요. "모두가 겁먹었을 때가 기회"라는 거죠.',
+    meta: '출처: AAII Investor Sentiment Survey · 매주 목요일 발표',
+    url: 'https://www.aaii.com/sentimentsurvey'
+  },
+  'PutCall': {
+    desc: '풋옵션(주가가 떨어지면 돈을 버는 상품)과 콜옵션(주가가 오르면 돈을 버는 상품), 이 둘을 사람들이 얼마나 많이 사고팔았는지 비교한 숫자예요. 숫자가 높을수록 "떨어질까봐" 걱정하는 사람이 많다는 뜻이에요. 근데 너무 높아지면(1 이상) 오히려 다들 과하게 겁먹은 거라서, 그때를 거꾸로 매수 기회로 보기도 해요.',
+    meta: '출처: Cboe Daily Market Statistics · Total Put/Call Ratio · 매 거래일',
+    url: 'https://www.cboe.com/markets/us/options/market-statistics/daily'
+  },
+  'MarginYoY': {
+    desc: '사람들이 증권사에서 돈을 빌려서(신용융자) 주식을 산 금액이, 작년 같은 달보다 얼마나 늘었는지를 보여줘요. 이게 너무 많이 늘면(50% 이상) "빚내서 투자하는 사람"이 너무 많아진 거라 위험 신호고, 반대로 확 줄었다가(-20% 근처) 다시 늘기 시작하면 바닥을 찍고 올라오는 신호로 봐요.',
+    meta: '출처: FINRA Margin Statistics · 월간 발표(전년 동월 대비 % 환산)',
+    url: 'https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics'
+  },
+  'VIXCLS': {
+    desc: '주식시장이 앞으로 얼마나 출렁일지를 예상한 숫자예요. 흔히 \'공포지수\'라고 불러요. 숫자가 낮으면(20 밑) 시장이 잔잔하다는 뜻이고, 높으면(30 넘음) 사람들이 많이 불안해한다는 뜻이에요. 신기하게도 다들 엄청 불안해할 때가 오히려 주식을 사기 좋은 때였던 적이 많았어요.',
+    meta: '출처: Cboe/FRED · VIXCLS · 매일',
+    url: 'https://fred.stlouisfed.org/series/VIXCLS'
+  },
+  'FearGreed': {
+    desc: '뉴스채널 CNN이 여러 시장 신호를 모아서, 지금 투자자들이 얼마나 겁먹었는지(공포) 혹은 들떠있는지(탐욕)를 0~100점으로 보여주는 지수예요. 20점 아래면 다들 엄청 겁먹은 상태(오히려 살 기회로 보는 사람도 많아요), 70점 넘으면 다들 너무 들떠있는 상태(조심해야 할 때)예요.',
+    meta: '출처: CNN Fear & Greed Index · 매일(비공식 공개 API)',
+    url: 'https://www.cnn.com/markets/fear-and-greed'
+  },
+  'HY_OAS': {
+    desc: '신용등급이 낮은, 그러니까 좀 위험한 회사가 돈을 빌릴 때 내는 이자가 안전한 미국 국채보다 얼마나 더 높은지를 보여주는 숫자예요. 이 차이가 커지면 "이 회사들 망할 수도 있겠다"고 걱정하는 사람이 많아졌다는 뜻이라 경기가 나빠질 조짐으로 보고, 차이가 작으면 다들 느긋하다는 뜻이에요.',
+    meta: '출처: FRED · ICE BofA US High Yield OAS(BAMLH0A0HYM2) · 매일',
+    url: 'https://fred.stlouisfed.org/series/BAMLH0A0HYM2'
+  },
+};
+
+// 기본 설명을 별도로 보관해두고(되돌리기용), 저장된 사용자 수정이 있으면 덮어쓴다
+const DEFAULT_EXPLAIN_DESC = {};
+Object.keys(EXPLAIN).forEach(k => {
+  DEFAULT_EXPLAIN_DESC[k] = EXPLAIN[k].desc;
+  EXPLAIN[k].desc = loadOverride('explain_' + k, EXPLAIN[k].desc);
+});
+
+function statusOf(label, cls) { return { label, cls, statusKey: cls.replace('flag-','') }; }
+
+const cardDefs = [
+  { key:'DGS10', title:'10년 금리', value: L.DGS10[1] + '%', asof: L.DGS10[0], s: null },
+  { key:'NFCI', title:'NFCI', value: L.NFCI[1], asof: L.NFCI[0],
+    s: L.NFCI[1] >= 0 ? statusOf('긴축 전환 경계','flag-warn') : statusOf('완화적','flag-neutral') },
+  { key:'AAII_spread', title:'Bull/Bear 심리', value: L.AAII_spread + 'pp', asof: L.AAII_week_ending+'(주간)',
+    s: L.AAII_spread <= -20 ? statusOf('공포 매수구간','flag-buy') : statusOf('중립','flag-neutral') },
+  { key:'PutCall', title:'Put/Call 베팅', value: L.PutCall_total, asof: L.PutCall_asof,
+    s: L.PutCall_total >= 2 ? statusOf('3차 매수','flag-buy') : L.PutCall_total >= 1.5 ? statusOf('2차 매수','flag-buy') : L.PutCall_total >= 1 ? statusOf('1차 매수','flag-buy') : statusOf('중립','flag-neutral') },
+  { key:'MarginYoY', title:'빚투 (마진 YoY)', value: L.Margin_yoy_latest[1] + '%', asof: L.Margin_yoy_latest[0]+'(월간)',
+    s: L.Margin_yoy_latest[1] <= -20 ? statusOf('매수 찬스','flag-buy') : L.Margin_yoy_latest[1] >= 50 ? statusOf('매도 준비','flag-sell') : statusOf('중립','flag-neutral') },
+  { key:'VIXCLS', title:'VIX 지수', value: L.VIXCLS[1], asof: L.VIXCLS[0],
+    s: L.VIXCLS[1] >= 30 ? statusOf('공포','flag-buy') : L.VIXCLS[1] >= 20 ? statusOf('중립~불안','flag-warn') : statusOf('안정','flag-neutral') },
+  { key:'FearGreed', title:'공포탐욕지수', value: Math.round(L.FearGreed_current), asof: '현재',
+    s: L.FearGreed_current <= 20 ? statusOf('극단적 공포(매수)','flag-buy') : L.FearGreed_current >= 70 ? statusOf('극단적 탐욕(매도)','flag-sell') : statusOf('중립','flag-neutral') },
+  { key:'HY_OAS', title:'하이일드 스프레드', value: L.HY_OAS[1] + '%', asof: L.HY_OAS[0],
+    s: L.HY_OAS[1] >= 7 ? statusOf('2차 경계','flag-sell') : L.HY_OAS[1] >= 5 ? statusOf('1차 경계','flag-warn') : statusOf('안정','flag-neutral') },
+];
+
+document.getElementById('cards').innerHTML = cardDefs.map((c, i) => `
+  <div class="card ${c.s ? 'status-'+c.s.statusKey : ''}" data-idx="${i}">
+    <div class="label">${c.title}</div>
+    <div class="value">${c.value}</div>
+    <div class="card-bottom">
+      ${c.s ? flag(c.s.label, c.s.cls) : '<span></span>'}
+      <span class="asof">${c.asof}</span>
+    </div>
+  </div>
+`).join('');
+
+const modalOverlay = document.getElementById('modalOverlay');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const modalMeta = document.getElementById('modalMeta');
+let currentModalKey = null;
+
+function openModal(def) {
+  const ex = EXPLAIN[def.key] || { desc: '설명 준비 중입니다.', meta: '' };
+  currentModalKey = def.key;
+  modalTitle.textContent = def.title;
+  modalBody.innerHTML = ex.desc;
+  modalMeta.textContent = ex.meta;
+  if (ex.url) {
+    const link = document.createElement('a');
+    link.href = ex.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = '원본 출처 사이트 열기 ↗';
+    link.style.display = 'inline-block';
+    link.style.marginTop = '6px';
+    modalMeta.appendChild(document.createElement('br'));
+    modalMeta.appendChild(link);
+  }
+  modalOverlay.classList.add('open');
+}
+function closeModal() {
+  // 닫기 전에 편집 중이던 내용을 확정 저장 (굵게/줄바꿈만 허용해서 정리)
+  if (currentModalKey) {
+    const cleaned = sanitizeEditedHtml(modalBody.innerHTML).trim();
+    EXPLAIN[currentModalKey] = EXPLAIN[currentModalKey] || { desc: '', meta: '' };
+    EXPLAIN[currentModalKey].desc = cleaned;
+    saveOverride('explain_' + currentModalKey, cleaned);
+  }
+  modalOverlay.classList.remove('open');
+}
+
+modalBody.setAttribute('contenteditable', 'true');
+modalBody.setAttribute('spellcheck', 'false');
+enableRichEditing(modalBody);
+
+document.querySelectorAll('#cards .card').forEach(card => {
+  card.addEventListener('click', () => openModal(cardDefs[parseInt(card.getAttribute('data-idx'), 10)]));
+});
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalReset').addEventListener('click', () => {
+  if (!currentModalKey) return;
+  const def = DEFAULT_EXPLAIN_DESC[currentModalKey] || '';
+  modalBody.innerHTML = def;
+  EXPLAIN[currentModalKey].desc = def;
+  resetOverride('explain_' + currentModalKey);
+});
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+// ---- Table ----
+const rows = DATA.rows;
+const cols = [
+  {k:'ym', label:'월', width:'8%', criteriaShort:'', criteriaFull:'월말(또는 최신) 기준'},
+  {k:'DGS10', label:'10년 금리', suf:'%', width:'11%', criteriaShort:'추세 참고', criteriaFull:'자산가격 할인율의 기준금리 — 특정 매수/매도 임계값 없이 추세 참고용'},
+  {k:'NFCI', label:'NFCI', width:'10%', criteriaShort:'0↑ 경계', criteriaFull:'0 이상이면 긴축 경계, 낮을수록(마이너스일수록) 완화적'},
+  {k:'AAII_spread', label:'Bull/Bear 심리', suf:'pp', width:'11%', criteriaShort:'-20↓ 매수', criteriaFull:'-20 이하면 공포 과다 → 역발상 매수 시그널'},
+  {k:'PutCall', label:'Put/Call', width:'10%', criteriaShort:'1·1.5·2↑', criteriaFull:'1 이상 1차매수, 1.5 이상 2차매수, 2 이상 3차매수'},
+  {k:'MarginYoY', label:'빚투(YoY%)', suf:'%', width:'11%', criteriaShort:'-20↓매수·50↑매도', criteriaFull:'-20% 이하에서 반등 시 매수 찬스, 50% 이상이면 매도 준비'},
+  {k:'VIXCLS', label:'VIX', width:'10%', criteriaShort:'20~30 주의·30↑공포', criteriaFull:'20~30이면 중립~불안, 30 이상이면 공포 국면'},
+  {k:'FearGreed', label:'공포탐욕지수', width:'11%', criteriaShort:'20↓공포·70↑탐욕', criteriaFull:'20 이하 극단적 공포(매수 관점), 70 이상 극단적 탐욕(매도 경계)'},
+  {k:'HY_OAS', label:'하이일드 스프레드', suf:'%', width:'12%', criteriaShort:'5%↑·7%↑경계', criteriaFull:'5% 이상 1차 경계, 7% 이상 2차 경계'},
+];
+
+// 기본 판단기준 문구를 보관해두고(되돌리기용), 저장된 사용자 수정이 있으면 덮어쓴다
+const DEFAULT_CRITERIA = {};
+cols.forEach(c => {
+  DEFAULT_CRITERIA[c.k] = c.criteriaFull;
+  c.criteriaFull = loadOverride('criteria_' + c.k, c.criteriaFull);
+});
+
+function isExtreme(k, v) {
+  if (v === null || v === undefined) return false;
+  if (k==='AAII_spread') return v <= -20;
+  if (k==='PutCall') return v >= 1.5;
+  if (k==='MarginYoY') return v <= -20 || v >= 50;
+  if (k==='VIXCLS') return v >= 25;
+  if (k==='FearGreed') return v <= 20 || v >= 70;
+  if (k==='HY_OAS') return v >= 5;
+  if (k==='NFCI') return v >= 0;
+  return false;
+}
+
+let sortState = { key: 'ym', dir: 'desc' }; // 기본: 최신 월부터
+
+function sortedRows() {
+  const { key, dir } = sortState;
+  const arr = rows.slice();
+  arr.sort((a, b) => {
+    let av = a[key], bv = b[key];
+    if (key === 'ym') { av = a.ym; bv = b.ym; }
+    const aNull = (av === null || av === undefined);
+    const bNull = (bv === null || bv === undefined);
+    if (aNull && bNull) return 0;
+    if (aNull) return 1;  // null은 항상 뒤로
+    if (bNull) return -1;
+    if (av < bv) return dir === 'asc' ? -1 : 1;
+    if (av > bv) return dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  return arr;
+}
+
+function renderTable() {
+  const colgroup = '<colgroup>' + cols.map(c => `<col style="width:${c.width}">`).join('') + '</colgroup>';
+
+  const headerRow = '<tr>' + cols.map(c => {
+    const arrow = sortState.key === c.k ? (sortState.dir === 'asc' ? ' ▲' : ' ▼') : '';
+    return `<th data-key="${c.k}" style="cursor:pointer;user-select:none;">${c.label}${arrow}</th>`;
+  }).join('') + '</tr>';
+
+  const criteriaRow = '<tr class="criteria-row">' + cols.map(c =>
+    `<td class="editable-cell" contenteditable="true" spellcheck="false" data-colkey="${c.k}">${c.criteriaFull || ''}</td>`
+  ).join('') + '</tr>';
+
+  const thead = `<thead>${headerRow}${criteriaRow}</thead>`;
+
+  const tbody = '<tbody>' + sortedRows().map(r => {
+    return '<tr>' + cols.map(c => {
+      if (c.k === 'ym') return `<td>${r.ym}</td>`;
+      const v = r[c.k];
+      const cls = isExtreme(c.k, v) ? 'hl' : '';
+      const text = (v===null || v===undefined) ? '-' : (v + (c.suf||''));
+      return `<td class="${cls}">${text}</td>`;
+    }).join('') + '</tr>';
+  }).join('') + '</tbody>';
+
+  document.getElementById('mainTable').innerHTML = colgroup + thead + tbody;
+
+  document.querySelectorAll('#mainTable th').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.getAttribute('data-key');
+      if (sortState.key === key) {
+        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.key = key;
+        sortState.dir = 'desc';
+      }
+      renderTable();
+    });
+  });
+
+  // 판단기준 행 직접 수정 → blur 시 localStorage에 자동 저장(굵게/줄바꿈 허용), 더블클릭하면 기본값으로 복원
+  document.querySelectorAll('#mainTable .editable-cell').forEach(td => {
+    enableRichEditing(td); // Ctrl/Cmd+B 굵게, Enter는 기본 줄바꿈 동작 유지
+    td.addEventListener('blur', () => {
+      const key = td.getAttribute('data-colkey');
+      const cleaned = sanitizeEditedHtml(td.innerHTML).trim();
+      const col = cols.find(c => c.k === key);
+      if (col) col.criteriaFull = cleaned;
+      saveOverride('criteria_' + key, cleaned);
+    });
+    td.addEventListener('dblclick', () => {
+      const key = td.getAttribute('data-colkey');
+      const def = DEFAULT_CRITERIA[key] || '';
+      td.innerHTML = def;
+      const col = cols.find(c => c.k === key);
+      if (col) col.criteriaFull = def;
+      resetOverride('criteria_' + key);
+    });
+  });
+}
+
+renderTable();
+
+// ---- Charts ----
+const labels = rows.map(r=>r.ym);
+const common = { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{x:{ticks:{font:{size:9}}}, y:{ticks:{font:{size:9}}}} };
+
+new Chart(document.getElementById('chart1'), {
+  type:'line',
+  data:{ labels, datasets:[
+    {label:'10년 금리(%)', data: rows.map(r=>r.DGS10), borderColor:'#2563eb', backgroundColor:'transparent', tension:0.2},
+    {label:'하이일드 스프레드(%)', data: rows.map(r=>r.HY_OAS), borderColor:'#dc2626', backgroundColor:'transparent', tension:0.2},
+  ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart2'), {
+  type:'line',
+  data:{ labels, datasets:[
+    {label:'VIX', data: rows.map(r=>r.VIXCLS), borderColor:'#f59e0b', backgroundColor:'transparent', tension:0.2, yAxisID:'y'},
+    {label:'공포탐욕지수', data: rows.map(r=>r.FearGreed), borderColor:'#7c3aed', backgroundColor:'transparent', tension:0.2, yAxisID:'y1'},
+  ]},
+  options: {...common, scales:{...common.scales, y:{position:'left',ticks:{font:{size:9}}}, y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},ticks:{font:{size:9}}}}}
+});
+
+new Chart(document.getElementById('chart3'), {
+  type:'line',
+  data:{ labels, datasets:[
+    {label:'NFCI', data: rows.map(r=>r.NFCI), borderColor:'#059669', backgroundColor:'transparent', tension:0.2},
+  ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart4'), {
+  type:'bar',
+  data:{ labels, datasets:[
+    {label:'빚투 YoY(%)', data: rows.map(r=>r.MarginYoY), backgroundColor: rows.map(r=> (r.MarginYoY!==null && (r.MarginYoY<=-20||r.MarginYoY>=50)) ? '#dc2626' : '#93c5fd') },
+  ]},
+  options: common
+});
+
+document.getElementById('footer').innerHTML = `
+  <b>데이터 출처</b><br>
+  10년 금리 · NFCI · VIX · 하이일드 스프레드: FRED (Federal Reserve Bank of St. Louis) — DGS10 / NFCI / VIXCLS / BAMLH0A0HYM2, 공개 API<br>
+  Bull/Bear 심리: AAII Investor Sentiment Survey (공식 무료 페이지, 주간)<br>
+  Put/Call 베팅: Cboe Daily Market Statistics (공식 무료 페이지, Total Put/Call Ratio, 일간)<br>
+  빚투(마진부채): FINRA Margin Statistics (공식 월간 발표, 전년 동월 대비 % 변화로 환산)<br>
+  공포탐욕지수: CNN Fear & Greed Index (비공식 공개 API)<br><br>
+  <b>참고</b><br>
+  Bull/Bear 심리, Put/Call 비율은 무료 소스엔 과거 데이터가 없어 2026-12부터 자동 수집을 시작했고, 2025-01~2026-06 및 2026-10은 사용자가 제공한 스크린샷(Ycharts 캡처) 값으로 보완했습니다. 2026-07·08·09·11은 아직 채우지 못한 공백입니다.<br>
+  이 페이지는 매월 자동으로 재수집되어 갱신됩니다. 완전한 실시간 반영은 아니며, 최신 수집 시점 기준 데이터입니다.
+`;
+</script>
+</body>
+</html>
