@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>경제 지표 공포/탐욕 트래커</title>
+<title>💰경제 지표 공포/탐욕 트래커</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <style>
   :root { color-scheme: light; }
@@ -105,7 +105,7 @@
   </div>
 </div>
 
-<div class="section-title">추세 (월말 기준, 최근 24개월)</div>
+<div class="section-title">📊지표별 추이 (월말 기준, 최근 24개월)</div>
 <div class="charts">
   <div class="chart-box"><h3>10년 금리 / 하이일드 스프레드 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart1"></canvas></div></div>
   <div class="chart-box"><h3>VIX / 공포탐욕지수</h3><div class="chart-canvas-wrap"><canvas id="chart2"></canvas></div></div>
@@ -113,7 +113,7 @@
   <div class="chart-box"><h3>빚투 (마진부채 YoY %)</h3><div class="chart-canvas-wrap"><canvas id="chart4"></canvas></div></div>
 </div>
 
-<div class="section-title">월별 상세 기록</div>
+<div class="section-title">✍️월별 누적 데이터</div>
 <div class="legend"><span></span> 역발상 매수/경계 시그널 구간 · 열 제목 클릭 시 정렬 기준/방향 변경 (기본: 최신 월 → 과거 순) · 판단기준 행은 클릭해서 직접 수정 가능(Enter 줄바꿈, Ctrl/⌘+B 굵게, 자동 저장, 더블클릭하면 기본값으로 복원)</div>
 <div class="table-wrap">
 <table id="mainTable"></table>
@@ -324,14 +324,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal
 const rows = DATA.rows;
 const cols = [
   {k:'ym', label:'월', width:'8%', criteriaShort:'', criteriaFull:'월말(또는 최신) 기준'},
-  {k:'DGS10', label:'10년 금리', suf:'%', width:'11%', criteriaShort:'추세 참고', criteriaFull:'자산가격 할인율의 기준금리 — 특정 매수/매도 임계값 없이 추세 참고용'},
-  {k:'NFCI', label:'NFCI', width:'10%', criteriaShort:'0↑ 경계', criteriaFull:'0 이상이면 긴축 경계, 낮을수록(마이너스일수록) 완화적'},
-  {k:'AAII_spread', label:'Bull/Bear 심리', suf:'pp', width:'11%', criteriaShort:'-20↓ 매수', criteriaFull:'-20 이하면 공포 과다 → 역발상 매수 시그널'},
-  {k:'PutCall', label:'Put/Call', width:'10%', criteriaShort:'1·1.5·2↑', criteriaFull:'1 이상 1차매수, 1.5 이상 2차매수, 2 이상 3차매수'},
-  {k:'MarginYoY', label:'빚투(YoY%)', suf:'%', width:'11%', criteriaShort:'-20↓매수·50↑매도', criteriaFull:'-20% 이하에서 반등 시 매수 찬스, 50% 이상이면 매도 준비'},
-  {k:'VIXCLS', label:'VIX', width:'10%', criteriaShort:'20~30 주의·30↑공포', criteriaFull:'20~30이면 중립~불안, 30 이상이면 공포 국면'},
-  {k:'FearGreed', label:'공포탐욕지수', width:'11%', criteriaShort:'20↓공포·70↑탐욕', criteriaFull:'20 이하 극단적 공포(매수 관점), 70 이상 극단적 탐욕(매도 경계)'},
-  {k:'HY_OAS', label:'하이일드 스프레드', suf:'%', width:'12%', criteriaShort:'5%↑·7%↑경계', criteriaFull:'5% 이상 1차 경계, 7% 이상 2차 경계'},
+  {k:'DGS10', label:'10년 금리', suf:'%', width:'11%', criteriaShort:'추세 참고', criteriaFull:'추세 참고용'},
+  {k:'NFCI', label:'NFCI', width:'10%', criteriaShort:'0↑ 경계', criteriaFull:'0↑ 긴축/경계, 낮을수록(-) 완화적'},
+  {k:'AAII_spread', label:'Bull/Bear 심리', suf:'pp', width:'11%', criteriaShort:'-20↓ 매수', criteriaFull:'-20↓ 과도한 공포 → 역발상 매수 시그널'},
+  {k:'PutCall', label:'Put/Call', width:'10%', criteriaShort:'1·1.5·2↑', criteriaFull:'1↑ 1차매수, 1.5↑ 2차매수, 2↑ 3차매수'},
+  {k:'MarginYoY', label:'빚투(YoY%)', suf:'%', width:'11%', criteriaShort:'-20↓매수·50↑매도', criteriaFull:'-20%↓에서 반등 시 매수 찬스, 50%↑ 매도 준비'},
+  {k:'VIXCLS', label:'VIX', width:'10%', criteriaShort:'20~30 주의·30↑공포', criteriaFull:'20~30이면 중립~불안, 30↑이면 공포 국면'},
+  {k:'FearGreed', label:'공포탐욕지수', width:'11%', criteriaShort:'20↓공포·70↑탐욕', criteriaFull:'20↓ 극단적 공포(매수), 70↑ 극단적 탐욕(매도)'},
+  {k:'HY_OAS', label:'하이일드 스프레드', suf:'%', width:'12%', criteriaShort:'5%↑·7%↑경계', criteriaFull:'5%↑ 1차 경계, 7%↑ 2차 경계'},
 ];
 
 // 기본 판단기준 문구를 보관해두고(되돌리기용), 저장된 사용자 수정이 있으면 덮어쓴다
