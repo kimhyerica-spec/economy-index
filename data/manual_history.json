@@ -1,22 +1,122 @@
 {
-  "2025-01": {"AAII_spread": 6.93, "PutCall": 0.52, "asof_date": "2025-01-31", "source": "screenshot"},
-  "2025-02": {"AAII_spread": -11.27, "PutCall": 0.64, "asof_date": "2025-02-27", "source": "screenshot"},
-  "2025-03": {"AAII_spread": -36.54, "PutCall": 0.55, "asof_date": "2025-03-24", "source": "screenshot"},
-  "2025-04": {"AAII_spread": -40.16, "PutCall": 0.64, "asof_date": "2025-04-07", "source": "screenshot"},
-  "2025-05": {"AAII_spread": -9, "PutCall": 0.57, "asof_date": "2025-05-31", "source": "screenshot"},
-  "2025-06": {"AAII_spread": 3.1, "PutCall": 0.51, "asof_date": "2025-06-16", "source": "screenshot"},
-  "2025-07": {"AAII_spread": 2.7, "PutCall": 0.84, "asof_date": "2025-07-31", "source": "screenshot"},
-  "2025-08": {"AAII_spread": -13.96, "PutCall": 0.5, "asof_date": "2025-08-25", "source": "screenshot"},
-  "2025-09": {"AAII_spread": -0.69, "PutCall": 0.45, "asof_date": "2025-09-22", "source": "screenshot"},
-  "2025-10": {"AAII_spread": 10.23, "PutCall": 0.55, "asof_date": "2025-10-15", "source": "screenshot"},
-  "2025-11": {"AAII_spread": -17.53, "PutCall": 0.63, "asof_date": "2025-11-18", "source": "screenshot"},
-  "2025-12": {"AAII_spread": 10.94, "PutCall": 0.59, "asof_date": "2025-12-22", "source": "screenshot"},
-  "2026-01": {"AAII_spread": 21.26, "PutCall": 0.46, "asof_date": "2026-01-21", "source": "screenshot"},
-  "2026-02": {"AAII_spread": -2.41, "PutCall": 0.63, "asof_date": "2026-02-25", "source": "screenshot"},
-  "2026-03": {"AAII_spread": -21.60, "PutCall": 0.81, "asof_date": "2026-03-23", "source": "screenshot"},
-  "2026-04": {"AAII_spread": 11.63, "PutCall": 0.53, "asof_date": "2026-04-28", "source": "screenshot"},
-  "2026-05": {"AAII_spread": 5.36, "PutCall": 0.49, "asof_date": "2026-05-13", "source": "screenshot"},
-  "2026-06": {"AAII_spread": -2.78, "PutCall": 0.58, "asof_date": "2026-06-23", "source": "screenshot"},
-  "2026-10": {"AAII_spread": -2.89, "PutCall": 0.55, "asof_date": "2026-10-21", "source": "screenshot"},
-  "2026-12": {"AAII_spread": -1.0, "PutCall": 0.89, "asof_date": "2026-12-16", "source": "live"}
+  "2025-01": {
+    "AAII_spread": 6.93,
+    "PutCall": 0.52,
+    "asof_date": "2025-01-31",
+    "source": "screenshot"
+  },
+  "2025-02": {
+    "AAII_spread": -11.27,
+    "PutCall": 0.64,
+    "asof_date": "2025-02-27",
+    "source": "screenshot"
+  },
+  "2025-03": {
+    "AAII_spread": -36.54,
+    "PutCall": 0.55,
+    "asof_date": "2025-03-24",
+    "source": "screenshot"
+  },
+  "2025-04": {
+    "AAII_spread": -40.16,
+    "PutCall": 0.64,
+    "asof_date": "2025-04-07",
+    "source": "screenshot"
+  },
+  "2025-05": {
+    "AAII_spread": -9,
+    "PutCall": 0.57,
+    "asof_date": "2025-05-31",
+    "source": "screenshot"
+  },
+  "2025-06": {
+    "AAII_spread": 3.1,
+    "PutCall": 0.51,
+    "asof_date": "2025-06-16",
+    "source": "screenshot"
+  },
+  "2025-07": {
+    "AAII_spread": 2.7,
+    "PutCall": 0.84,
+    "asof_date": "2025-07-31",
+    "source": "screenshot"
+  },
+  "2025-08": {
+    "AAII_spread": -13.96,
+    "PutCall": 0.5,
+    "asof_date": "2025-08-25",
+    "source": "screenshot"
+  },
+  "2025-09": {
+    "AAII_spread": -0.69,
+    "PutCall": 0.45,
+    "asof_date": "2025-09-22",
+    "source": "screenshot"
+  },
+  "2025-10": {
+    "AAII_spread": 10.23,
+    "PutCall": 0.55,
+    "asof_date": "2025-10-15",
+    "source": "screenshot"
+  },
+  "2025-11": {
+    "AAII_spread": -17.53,
+    "PutCall": 0.63,
+    "asof_date": "2025-11-18",
+    "source": "screenshot"
+  },
+  "2025-12": {
+    "AAII_spread": 10.94,
+    "PutCall": 0.59,
+    "asof_date": "2025-12-22",
+    "source": "screenshot"
+  },
+  "2026-01": {
+    "AAII_spread": 21.26,
+    "PutCall": 0.46,
+    "asof_date": "2026-01-21",
+    "source": "screenshot"
+  },
+  "2026-02": {
+    "AAII_spread": -2.41,
+    "PutCall": 0.63,
+    "asof_date": "2026-02-25",
+    "source": "screenshot"
+  },
+  "2026-03": {
+    "AAII_spread": -21.6,
+    "PutCall": 0.81,
+    "asof_date": "2026-03-23",
+    "source": "screenshot"
+  },
+  "2026-04": {
+    "AAII_spread": 11.63,
+    "PutCall": 0.53,
+    "asof_date": "2026-04-28",
+    "source": "screenshot"
+  },
+  "2026-05": {
+    "AAII_spread": 5.36,
+    "PutCall": 0.49,
+    "asof_date": "2026-05-13",
+    "source": "screenshot"
+  },
+  "2026-06": {
+    "AAII_spread": -2.78,
+    "PutCall": 0.58,
+    "asof_date": "2026-06-23",
+    "source": "screenshot"
+  },
+  "2026-10": {
+    "AAII_spread": -2.89,
+    "PutCall": 0.55,
+    "asof_date": "2026-10-21",
+    "source": "screenshot"
+  },
+  "2026-12": {
+    "AAII_spread": -1.0,
+    "PutCall": 0.61,
+    "asof_date": "2026-12-16",
+    "source": "live"
+  }
 }
