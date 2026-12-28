@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💰경제 지표 공포/탐욕 트래커</title>
+<title>💰 경제 지표 공포/탐욕 트래커</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <style>
   :root { color-scheme: light; }
@@ -84,13 +84,8 @@
 </head>
 <body>
 
-<h1>경제 지표 공포/탐욕 트래커</h1>
+<h1>💰 경제 지표 공포/탐욕 트래커</h1>
 <div class="sub">마지막 자동 수집: <span id="fetchedAt"></span> · 매월 자동 갱신</div>
-
-<div class="notes">
-  공포에 사기: Put/Call 1 이상 1차 매수, 1.5 이상 2차 매수, 2 이상 3차 매수<br>
-  공포에 사기: 빚투(마진부채 YoY) -20%에서 바닥을 찍고 올라올 때가 절호의 매수 찬스
-</div>
 
 <div class="cards" id="cards"></div>
 
@@ -105,7 +100,7 @@
   </div>
 </div>
 
-<div class="section-title">📊지표별 추이 (월말 기준, 최근 24개월)</div>
+<div class="section-title">📊 지표별 추이 (월말 기준, 최근 24개월)</div>
 <div class="charts">
   <div class="chart-box"><h3>10년 금리 / 하이일드 스프레드 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart1"></canvas></div></div>
   <div class="chart-box"><h3>VIX / 공포탐욕지수</h3><div class="chart-canvas-wrap"><canvas id="chart2"></canvas></div></div>
@@ -113,8 +108,7 @@
   <div class="chart-box"><h3>빚투 (마진부채 YoY %)</h3><div class="chart-canvas-wrap"><canvas id="chart4"></canvas></div></div>
 </div>
 
-<div class="section-title">✍️월별 누적 데이터</div>
-<div class="legend"><span></span> 역발상 매수/경계 시그널 구간 · 열 제목 클릭 시 정렬 기준/방향 변경 (기본: 최신 월 → 과거 순) · 판단기준 행은 클릭해서 직접 수정 가능(Enter 줄바꿈, Ctrl/⌘+B 굵게, 자동 저장, 더블클릭하면 기본값으로 복원)</div>
+<div class="section-title">✍️ 월별 누적 데이터</div>
 <div class="table-wrap">
 <table id="mainTable"></table>
 </div>
