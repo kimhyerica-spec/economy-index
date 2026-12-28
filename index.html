@@ -64,7 +64,8 @@
   th, td { border: 1px solid #e5e7eb; padding: 7px 8px; text-align:center; white-space:nowrap; }
   th { background:#fafafa; font-weight:600; position: sticky; top:0; border-bottom:1px solid #e5e7eb; }
   tr:hover td { background:#fbfbfd; }
-  .hl { background:#fadada !important; font-weight:700; color:#b02a2a;}
+  .hl-buy { background:#e3f7e9 !important; font-weight:700; color:#15803d;}
+  .hl-sell { background:#fadada !important; font-weight:700; color:#b02a2a;}
   .criteria-row td {
     background:#eef2fb; color:#45506b; font-size:11px; font-weight:500; font-style:normal;
     white-space:normal; word-break:keep-all; line-height:1.45; vertical-align:top;
@@ -79,13 +80,20 @@
   footer { margin-top:28px; font-size:11px; color:#9ca3af; line-height:1.7; }
   a { color:#2563eb; }
   .legend { font-size:11px; color:#6b7280; margin: 6px 0 2px; }
-  .legend span { display:inline-block; width:10px; height:10px; background:#fadada; border-radius:2px; margin-right:4px; vertical-align:middle;}
+  .legend span { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle;}
+  .legend .sw-buy { background:#e3f7e9; }
+  .legend .sw-sell { background:#fadada; }
 </style>
 </head>
 <body>
 
 <h1>💰 경제 지표 공포/탐욕 트래커</h1>
 <div class="sub">마지막 자동 수집: <span id="fetchedAt"></span> · 매월 자동 갱신</div>
+
+<div class="notes">
+  공포에 사기: Put/Call 1 이상 1차 매수, 1.5 이상 2차 매수, 2 이상 3차 매수<br>
+  공포에 사기: 빚투(마진부채 YoY) -20%에서 바닥을 찍고 올라올 때가 절호의 매수 찬스
+</div>
 
 <div class="cards" id="cards"></div>
 
@@ -102,13 +110,18 @@
 
 <div class="section-title">📊 지표별 추이 (월말 기준, 최근 24개월)</div>
 <div class="charts">
-  <div class="chart-box"><h3>10년 금리 / 하이일드 스프레드 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart1"></canvas></div></div>
-  <div class="chart-box"><h3>VIX / 공포탐욕지수</h3><div class="chart-canvas-wrap"><canvas id="chart2"></canvas></div></div>
-  <div class="chart-box"><h3>NFCI (낮을수록 완화적)</h3><div class="chart-canvas-wrap"><canvas id="chart3"></canvas></div></div>
-  <div class="chart-box"><h3>빚투 (마진부채 YoY %)</h3><div class="chart-canvas-wrap"><canvas id="chart4"></canvas></div></div>
+  <div class="chart-box"><h3>10년 금리 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart_DGS10"></canvas></div></div>
+  <div class="chart-box"><h3>NFCI (낮을수록 완화적)</h3><div class="chart-canvas-wrap"><canvas id="chart_NFCI"></canvas></div></div>
+  <div class="chart-box"><h3>Bull/Bear 심리 (pp)</h3><div class="chart-canvas-wrap"><canvas id="chart_AAII_spread"></canvas></div></div>
+  <div class="chart-box"><h3>Put/Call 비율</h3><div class="chart-canvas-wrap"><canvas id="chart_PutCall"></canvas></div></div>
+  <div class="chart-box"><h3>빚투 (마진부채 YoY %)</h3><div class="chart-canvas-wrap"><canvas id="chart_MarginYoY"></canvas></div></div>
+  <div class="chart-box"><h3>VIX</h3><div class="chart-canvas-wrap"><canvas id="chart_VIXCLS"></canvas></div></div>
+  <div class="chart-box"><h3>공포탐욕지수</h3><div class="chart-canvas-wrap"><canvas id="chart_FearGreed"></canvas></div></div>
+  <div class="chart-box"><h3>하이일드 스프레드 (%)</h3><div class="chart-canvas-wrap"><canvas id="chart_HY_OAS"></canvas></div></div>
 </div>
 
 <div class="section-title">✍️ 월별 누적 데이터</div>
+<div class="legend"><span class="sw-buy"></span> 매수 시그널 &nbsp; <span class="sw-sell"></span> 매도/경계 시그널 · 열 제목 클릭 시 정렬 기준/방향 변경 (기본: 최신 월 → 과거 순) · 판단기준 행은 클릭해서 직접 수정 가능(Enter 줄바꿈, Ctrl/⌘+B 굵게, 자동 저장, 더블클릭하면 기본값으로 복원)</div>
 <div class="table-wrap">
 <table id="mainTable"></table>
 </div>
@@ -121,18 +134,35 @@ const DATA = {"rows": [{"ym": "2025-01", "DGS10": 4.58, "NFCI": -0.509, "VIXCLS"
 document.getElementById('fetchedAt').textContent = DATA.fetched_at;
 
 // ---- 사용자 직접 수정(코멘트) 저장: 브라우저 localStorage에 영구 저장 ----
-const LS_PREFIX = 'mtracker_v1_';
-function loadOverride(key, fallback) {
+// v2: 저장할 때 "그 당시 코드 기본값(base)"도 같이 저장해둔다.
+// 나중에 코드(기본값) 자체가 바뀌면, 예전에 저장해둔 수정본은 자동으로 무시하고 새 코드 기본값을 보여준다.
+// → 코드에서 직접 고친 내용이 오래된 브라우저 저장값에 가려지는 문제를 막기 위함.
+const LS_PREFIX = 'mtracker_v2_';
+function loadOverride(key, currentDefault) {
   try {
-    const v = localStorage.getItem(LS_PREFIX + key);
-    return (v !== null && v !== undefined && v !== '') ? v : fallback;
-  } catch (e) { return fallback; }
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    if (!raw) return currentDefault;
+    const parsed = JSON.parse(raw);
+    if (parsed.base !== currentDefault) return currentDefault; // 코드 기본값이 바뀜 → 예전 수정본은 폐기
+    return parsed.value;
+  } catch (e) { return currentDefault; }
 }
-function saveOverride(key, value) {
-  try { localStorage.setItem(LS_PREFIX + key, value); } catch (e) {}
+function saveOverride(key, value, base) {
+  try { localStorage.setItem(LS_PREFIX + key, JSON.stringify({ value, base })); } catch (e) {}
 }
 function resetOverride(key) {
   try { localStorage.removeItem(LS_PREFIX + key); } catch (e) {}
+}
+// 판단기준/설명 문구에 쉼표(,)가 있으면 그 자리에서 줄바꿈 해주는 보조 함수
+function commaBreak(html) {
+  if (!html) return html;
+  // 먼저 기존에 자동 삽입된 줄바꿈을 제거해 중복 삽입을 방지한 뒤 다시 적용
+  const plain = html.replace(/,\s*(<br\s*\/?>\s*)+/gi, ',');
+  return plain.replace(/,\s*/g, ',<br>');
+}
+function stripCommaBreak(html) {
+  if (!html) return html;
+  return html.replace(/,\s*(<br\s*\/?>\s*)+/gi, ',');
 }
 
 // 사용자가 직접 입력한 굵게/줄바꿈만 허용하고 나머지 태그·속성은 모두 제거하는 간단한 sanitizer
@@ -291,7 +321,7 @@ function closeModal() {
     const cleaned = sanitizeEditedHtml(modalBody.innerHTML).trim();
     EXPLAIN[currentModalKey] = EXPLAIN[currentModalKey] || { desc: '', meta: '' };
     EXPLAIN[currentModalKey].desc = cleaned;
-    saveOverride('explain_' + currentModalKey, cleaned);
+    saveOverride('explain_' + currentModalKey, cleaned, DEFAULT_EXPLAIN_DESC[currentModalKey]);
   }
   modalOverlay.classList.remove('open');
 }
@@ -317,15 +347,15 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal
 // ---- Table ----
 const rows = DATA.rows;
 const cols = [
-  {k:'ym', label:'월', width:'8%', criteriaShort:'', criteriaFull:'월말(또는 최신) 기준'},
-  {k:'DGS10', label:'10년 금리', suf:'%', width:'11%', criteriaShort:'추세 참고', criteriaFull:'추세 참고용'},
-  {k:'NFCI', label:'NFCI', width:'10%', criteriaShort:'0↑ 경계', criteriaFull:'0↑ 긴축/경계, 낮을수록(-) 완화적'},
-  {k:'AAII_spread', label:'Bull/Bear 심리', suf:'pp', width:'11%', criteriaShort:'-20↓ 매수', criteriaFull:'-20↓ 과도한 공포 → 역발상 매수 시그널'},
-  {k:'PutCall', label:'Put/Call', width:'10%', criteriaShort:'1·1.5·2↑', criteriaFull:'1↑ 1차매수, 1.5↑ 2차매수, 2↑ 3차매수'},
-  {k:'MarginYoY', label:'빚투(YoY%)', suf:'%', width:'11%', criteriaShort:'-20↓매수·50↑매도', criteriaFull:'-20%↓에서 반등 시 매수 찬스, 50%↑ 매도 준비'},
-  {k:'VIXCLS', label:'VIX', width:'10%', criteriaShort:'20~30 주의·30↑공포', criteriaFull:'20~30이면 중립~불안, 30↑이면 공포 국면'},
-  {k:'FearGreed', label:'공포탐욕지수', width:'11%', criteriaShort:'20↓공포·70↑탐욕', criteriaFull:'20↓ 극단적 공포(매수), 70↑ 극단적 탐욕(매도)'},
-  {k:'HY_OAS', label:'하이일드 스프레드', suf:'%', width:'12%', criteriaShort:'5%↑·7%↑경계', criteriaFull:'5%↑ 1차 경계, 7%↑ 2차 경계'},
+  {k:'ym', label:'월', width:'8%', criteriaFull:'월말(또는 최신) 기준'},
+  {k:'DGS10', label:'10년 금리', suf:'%', width:'11%', criteriaFull:'추세 참고용'},
+  {k:'NFCI', label:'NFCI', width:'10%', criteriaFull:'0↑ 긴축/경계, 낮을수록(-) 완화적'},
+  {k:'AAII_spread', label:'Bull/Bear 심리', suf:'pp', width:'11%', criteriaFull:'-20↓ 과도한 공포 → 역발상 매수 시그널'},
+  {k:'PutCall', label:'Put/Call', width:'10%', criteriaFull:'1↑ 1차매수, 1.5↑ 2차매수, 2↑ 3차매수'},
+  {k:'MarginYoY', label:'빚투(YoY%)', suf:'%', width:'11%', criteriaFull:'-20%↓에서 반등 시 매수 찬스, 50%↑ 매도 준비'},
+  {k:'VIXCLS', label:'VIX', width:'10%', criteriaFull:'20~30이면 중립~불안, 30↑이면 공포 국면'},
+  {k:'FearGreed', label:'공포탐욕지수', width:'11%', criteriaFull:'20↓ 극단적 공포(매수), 70↑ 극단적 탐욕(매도)'},
+  {k:'HY_OAS', label:'하이일드 스프레드', suf:'%', width:'12%', criteriaFull:'5%↑ 1차 경계, 7%↑ 2차 경계'},
 ];
 
 // 기본 판단기준 문구를 보관해두고(되돌리기용), 저장된 사용자 수정이 있으면 덮어쓴다
@@ -335,16 +365,17 @@ cols.forEach(c => {
   c.criteriaFull = loadOverride('criteria_' + c.k, c.criteriaFull);
 });
 
-function isExtreme(k, v) {
-  if (v === null || v === undefined) return false;
-  if (k==='AAII_spread') return v <= -20;
-  if (k==='PutCall') return v >= 1.5;
-  if (k==='MarginYoY') return v <= -20 || v >= 50;
-  if (k==='VIXCLS') return v >= 25;
-  if (k==='FearGreed') return v <= 20 || v >= 70;
-  if (k==='HY_OAS') return v >= 5;
-  if (k==='NFCI') return v >= 0;
-  return false;
+// 매수 시그널이면 'buy', 매도/경계 시그널이면 'sell', 아니면 null
+function signalOf(k, v) {
+  if (v === null || v === undefined) return null;
+  if (k==='AAII_spread') return v <= -20 ? 'buy' : null;
+  if (k==='PutCall') return v >= 1 ? 'buy' : null;
+  if (k==='MarginYoY') return v <= -20 ? 'buy' : (v >= 50 ? 'sell' : null);
+  if (k==='VIXCLS') return v >= 25 ? 'buy' : null;
+  if (k==='FearGreed') return v <= 20 ? 'buy' : (v >= 70 ? 'sell' : null);
+  if (k==='HY_OAS') return v >= 5 ? 'sell' : null;
+  if (k==='NFCI') return v >= 0 ? 'sell' : null;
+  return null;
 }
 
 let sortState = { key: 'ym', dir: 'desc' }; // 기본: 최신 월부터
@@ -376,7 +407,7 @@ function renderTable() {
   }).join('') + '</tr>';
 
   const criteriaRow = '<tr class="criteria-row">' + cols.map(c =>
-    `<td class="editable-cell" contenteditable="true" spellcheck="false" data-colkey="${c.k}">${c.criteriaFull || ''}</td>`
+    `<td class="editable-cell" contenteditable="true" spellcheck="false" data-colkey="${c.k}">${commaBreak(c.criteriaFull || '')}</td>`
   ).join('') + '</tr>';
 
   const thead = `<thead>${headerRow}${criteriaRow}</thead>`;
@@ -385,7 +416,8 @@ function renderTable() {
     return '<tr>' + cols.map(c => {
       if (c.k === 'ym') return `<td>${r.ym}</td>`;
       const v = r[c.k];
-      const cls = isExtreme(c.k, v) ? 'hl' : '';
+      const sig = signalOf(c.k, v);
+      const cls = sig === 'buy' ? 'hl-buy' : (sig === 'sell' ? 'hl-sell' : '');
       const text = (v===null || v===undefined) ? '-' : (v + (c.suf||''));
       return `<td class="${cls}">${text}</td>`;
     }).join('') + '</tr>';
@@ -411,15 +443,16 @@ function renderTable() {
     enableRichEditing(td); // Ctrl/Cmd+B 굵게, Enter는 기본 줄바꿈 동작 유지
     td.addEventListener('blur', () => {
       const key = td.getAttribute('data-colkey');
-      const cleaned = sanitizeEditedHtml(td.innerHTML).trim();
+      const cleaned = stripCommaBreak(sanitizeEditedHtml(td.innerHTML).trim());
       const col = cols.find(c => c.k === key);
       if (col) col.criteriaFull = cleaned;
-      saveOverride('criteria_' + key, cleaned);
+      saveOverride('criteria_' + key, cleaned, DEFAULT_CRITERIA[key]);
+      td.innerHTML = commaBreak(cleaned);
     });
     td.addEventListener('dblclick', () => {
       const key = td.getAttribute('data-colkey');
       const def = DEFAULT_CRITERIA[key] || '';
-      td.innerHTML = def;
+      td.innerHTML = commaBreak(def);
       const col = cols.find(c => c.k === key);
       if (col) col.criteriaFull = def;
       resetOverride('criteria_' + key);
@@ -433,37 +466,59 @@ renderTable();
 const labels = rows.map(r=>r.ym);
 const common = { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{x:{ticks:{font:{size:9}}}, y:{ticks:{font:{size:9}}}} };
 
-new Chart(document.getElementById('chart1'), {
+const SIGNAL_COLORS = { buy:'#15803d', sell:'#b02a2a', neutral:'#93c5fd' };
+function barColors(key) {
+  return rows.map(r => {
+    const sig = signalOf(key, r[key]);
+    return sig === 'buy' ? SIGNAL_COLORS.buy : (sig === 'sell' ? SIGNAL_COLORS.sell : SIGNAL_COLORS.neutral);
+  });
+}
+
+new Chart(document.getElementById('chart_DGS10'), {
   type:'line',
-  data:{ labels, datasets:[
-    {label:'10년 금리(%)', data: rows.map(r=>r.DGS10), borderColor:'#2563eb', backgroundColor:'transparent', tension:0.2},
-    {label:'하이일드 스프레드(%)', data: rows.map(r=>r.HY_OAS), borderColor:'#dc2626', backgroundColor:'transparent', tension:0.2},
-  ]},
+  data:{ labels, datasets:[ {label:'10년 금리(%)', data: rows.map(r=>r.DGS10), borderColor:'#2563eb', backgroundColor:'transparent', tension:0.2} ]},
   options: common
 });
 
-new Chart(document.getElementById('chart2'), {
-  type:'line',
-  data:{ labels, datasets:[
-    {label:'VIX', data: rows.map(r=>r.VIXCLS), borderColor:'#f59e0b', backgroundColor:'transparent', tension:0.2, yAxisID:'y'},
-    {label:'공포탐욕지수', data: rows.map(r=>r.FearGreed), borderColor:'#7c3aed', backgroundColor:'transparent', tension:0.2, yAxisID:'y1'},
-  ]},
-  options: {...common, scales:{...common.scales, y:{position:'left',ticks:{font:{size:9}}}, y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},ticks:{font:{size:9}}}}}
-});
-
-new Chart(document.getElementById('chart3'), {
-  type:'line',
-  data:{ labels, datasets:[
-    {label:'NFCI', data: rows.map(r=>r.NFCI), borderColor:'#059669', backgroundColor:'transparent', tension:0.2},
-  ]},
-  options: common
-});
-
-new Chart(document.getElementById('chart4'), {
+new Chart(document.getElementById('chart_NFCI'), {
   type:'bar',
-  data:{ labels, datasets:[
-    {label:'빚투 YoY(%)', data: rows.map(r=>r.MarginYoY), backgroundColor: rows.map(r=> (r.MarginYoY!==null && (r.MarginYoY<=-20||r.MarginYoY>=50)) ? '#dc2626' : '#93c5fd') },
-  ]},
+  data:{ labels, datasets:[ {label:'NFCI', data: rows.map(r=>r.NFCI), backgroundColor: barColors('NFCI')} ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart_AAII_spread'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'Bull/Bear 심리(pp)', data: rows.map(r=>r.AAII_spread), backgroundColor: barColors('AAII_spread')} ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart_PutCall'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'Put/Call', data: rows.map(r=>r.PutCall), backgroundColor: barColors('PutCall')} ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart_MarginYoY'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'빚투 YoY(%)', data: rows.map(r=>r.MarginYoY), backgroundColor: barColors('MarginYoY')} ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart_VIXCLS'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'VIX', data: rows.map(r=>r.VIXCLS), backgroundColor: barColors('VIXCLS')} ]},
+  options: common
+});
+
+new Chart(document.getElementById('chart_FearGreed'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'공포탐욕지수', data: rows.map(r=>r.FearGreed), backgroundColor: barColors('FearGreed')} ]},
+  options: {...common, scales:{...common.scales, y:{min:0,max:100,ticks:{font:{size:9}}}}}
+});
+
+new Chart(document.getElementById('chart_HY_OAS'), {
+  type:'bar',
+  data:{ labels, datasets:[ {label:'하이일드 스프레드(%)', data: rows.map(r=>r.HY_OAS), backgroundColor: barColors('HY_OAS')} ]},
   options: common
 });
 
